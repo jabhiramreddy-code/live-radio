@@ -1,0 +1,8 @@
+**/dist/
+**/.expo/
+**/android/
+**/ios/
+.npm-cache/
+.tools/
+test-results/
+playwright-report/

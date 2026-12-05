@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "Live Radio",
+    "slug": "live-radio",
+    "scheme": "live-radio",
+    "version": "1.0.0",
+    "userInterfaceStyle": "dark",
+    "web": {
+      "bundler": "metro"
+    },
+    "android": {
+      "package": "org.liveradio.listener"
+    },
+    "ios": {
+      "bundleIdentifier": "org.liveradio.listener",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Connect to the live station over your Wi-Fi or hotspot.",
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true,
+          "NSExceptionDomains": {
+            "10.0.0.0/8": { "NSExceptionAllowsInsecureHTTPLoads": true },
+            "172.16.0.0/12": { "NSExceptionAllowsInsecureHTTPLoads": true },
+            "192.168.0.0/16": { "NSExceptionAllowsInsecureHTTPLoads": true },
+            "169.254.0.0/16": { "NSExceptionAllowsInsecureHTTPLoads": true }
+          }
+        }
+      }
+    },
+    "plugins": [
+      [
+        "expo-audio",
+        {
+          "enableBackgroundPlayback": true,
+          "enableBackgroundRecording": false,
+          "recordAudioAndroid": false,
+          "microphonePermission": false
+        }
+      ],
+      "./plugins/local-android.cjs"
+    ]
+  }
+}

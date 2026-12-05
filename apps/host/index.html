@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Station console</title>
+    <link rel="stylesheet" href="/host.css" />
+    <script type="module" src="/host.js"></script>
+  </head>
+  <body>
+    <main>
+      <header class="top">
+        <h1 class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>Station console
+        </h1>
+        <p class="station" id="station-name">Live Radio</p>
+      </header>
+      <section class="deck" aria-labelledby="program-title">
+        <div class="deck-copy">
+          <p id="state" role="status">Connecting to station</p>
+          <p class="program-label" id="program-label">Now playing</p>
+          <h2 id="program-title">No track playing</h2>
+          <div class="actions">
+            <button class="primary" id="start" data-command="/start" disabled>
+              Start broadcast
+            </button>
+            <button id="stop" data-command="/stop" disabled>
+              Stop broadcast
+            </button>
+          </div>
+          <div class="actions transport">
+            <button id="music" type="button" disabled>Pause music</button>
+            <button id="next" data-command="/next">Next song</button>
+          </div>
+        </div>
+        <div class="dial" aria-hidden="true"><span></span></div>
+      </section>
+      <p id="message" role="status"></p>
+      <div class="workspace">
+        <section class="card mic-card">
+          <h2>Microphone</h2>
+          <div class="actions">
+            <button id="enable">Enable microphone</button>
+            <button id="talk" disabled aria-pressed="false">
+              Hold to talk
+            </button>
+          </div>
+          <p class="hint">
+            Hold with your pointer, Space, or Enter. Pause music for voice only.
+          </p>
+        </section>
+        <section class="card queue">
+          <div class="section-head">
+            <h2>Up next</h2>
+            <span id="queue-count">0 tracks</span>
+          </div>
+          <div class="queue-tools">
+            <label class="field" for="search">
+              <span>Search queue</span>
+              <input
+                id="search"
+                type="search"
+                placeholder="Track name or folder"
+              />
+            </label>
+            <label class="field" for="repeat">
+              <span>Repeat</span>
+              <select id="repeat" disabled>
+                <option value="off">Off</option>
+                <option value="track">Track</option>
+                <option value="queue">Queue</option>
+              </select>
+            </label>
+            <button id="shuffle" data-command="/queue/shuffle" disabled>
+              Shuffle
+            </button>
+          </div>
+          <div class="queue-list">
+            <ol id="tracks" aria-label="Upcoming tracks"></ol>
+            <p id="queue-empty">Your queue is empty.</p>
+          </div>
+          <div class="upload" id="drop-zone">
+            <div>
+              <h3>Add music</h3>
+              <p class="hint">
+                Choose or drop audio files. Add a folder to import its MP3s and
+                loop the queue.
+              </p>
+            </div>
+            <div class="file-picker">
+              <label class="sr-only" for="files">Choose local audio</label>
+              <input id="files" type="file" multiple accept="audio/*" />
+              <button id="queue">Add to queue</button>
+            </div>
+            <div class="actions">
+              <input id="folder" type="file" webkitdirectory hidden />
+              <button id="choose-folder" type="button">Add MP3 folder</button>
+              <span id="import-status" class="hint" role="status"></span>
+            </div>
+          </div>
+        </section>
+        <section class="card output-card">
+          <h2>Audio output</h2>
+          <p class="hint" id="monitor">Output off</p>
+          <div class="actions">
+            <button id="monitor-start" data-command="/monitor/start" disabled>
+              Enable routed output
+            </button>
+            <button id="monitor-stop" data-command="/monitor/stop" disabled>
+              Disable routed output
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

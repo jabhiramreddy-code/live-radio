@@ -1,0 +1,30 @@
+{
+  "name": "live-radio",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/listener"
+  ],
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "station": "node services/station/server.ts",
+    "relay": "node services/station/relay-server.ts",
+    "test": "node --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit && npm run typecheck -w apps/listener",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "export:web": "npm run export:web -w apps/listener",
+    "test:browser": "node tests/browser-smoke.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "playwright": "1.65.1",
+    "typescript": "~5.9.2",
+    "prettier": "3.6.2",
+    "eslint": "^9.39.0",
+    "typescript-eslint": "^8.46.0"
+  }
+}
