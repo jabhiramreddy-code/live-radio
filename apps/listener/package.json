@@ -7,6 +7,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@radio/station-contract": "file:../../packages/station-contract",
     "expo": "~55.0.0",
     "expo-audio": "~55.0.18",
     "expo-status-bar": "~55.0.6",

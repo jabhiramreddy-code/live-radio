@@ -51,3 +51,9 @@ Added music pause and resume, track and queue repeat, recursive MP3 folder impor
 Added drag-and-drop queue ordering and **Play now**. Switching tracks puts the interrupted song first in the queue and retains its playback position. The Edge host smoke test exercised a real drag and selected a track while music was paused. The station test decoded audio after the interrupted track returned and verified playback resumed beyond its quiet intro. All four automated tests passed.
 
 The running station returned HTTP 404 for **Play now** after the console files had been updated. The console now explains that the station requires a restart in this case. The Edge smoke test reproduced the HTTP 404 and verified that **Play now** worked against the updated server.
+
+## Windows Actions checks
+
+Reproduced GitHub Actions job 146150974724 in a fresh Windows checkout. Git wrote CRLF line endings and Prettier expected LF. Added a repository line-ending rule, excluded the generated npm lockfile from formatting, and switched the workflow to `npm ci` with the lockfile.
+
+Local checks passed for formatting, lint, TypeScript, all four automated tests, Expo web export, and the full Edge browser smoke test at desktop and mobile viewport sizes. The listener now declares the shared station contract as a local workspace dependency so that Expo can resolve it. These checks used generated audio and a fake microphone.

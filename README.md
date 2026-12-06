@@ -7,14 +7,13 @@ A Windows laptop runs one station. The localhost console queues files and sends 
 Use Node 24 LTS, npm 11, PowerShell, FFmpeg 7.1 or later with libmp3lame, and a current Edge or Chrome. FFplay is needed only for routed output. The listener targets Expo SDK 55 and React Native 0.83.
 
 ```powershell
-# Use npm ci once package-lock.json has been generated and committed.
-npm install
+npm ci
 npm run export:web
 Copy-Item station.env.example station.env
 node --env-file=station.env services/station/server.ts
 ```
 
-The npm registry was unavailable in the implementation environment. A clean connected install must generate and commit the initial lockfile and verify the Expo export. The station and its API tests use Node and FFmpeg directly and can run without npm install. The exported app is served from `apps/listener/dist` and remains available with Expo, Metro and the internet disconnected.
+The station and its API tests use Node and FFmpeg directly and can run without installing the npm packages. The exported app is served from `apps/listener/dist` and remains available with Expo, Metro and the internet disconnected.
 
 1. Open **http://localhost:8081** on the host laptop. Select an owned audio file, add it to the queue and choose **Start broadcast**. Tracks advance automatically. After stopping, **Start broadcast** resumes the song at the station's saved position. **Next song** explicitly skips it while on air.
 2. On a listener, open the **Join** URL printed for the host's Wi-Fi or hotspot adapter. Press **Listen live**. On the host itself use **http://localhost:8080**. The MP3 URL for direct software verification is the same address with `/live.mp3` appended.

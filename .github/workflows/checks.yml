@@ -9,9 +9,7 @@ jobs:
         with:
           node-version: "24"
       - run: choco install ffmpeg --yes --no-progress
-      - run: |
-          if (Test-Path package-lock.json) { npm ci } else { npm install }
-          exit $LASTEXITCODE
+      - run: npm ci
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck

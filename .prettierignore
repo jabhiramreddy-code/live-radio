@@ -6,3 +6,4 @@
 .tools/
 test-results/
 playwright-report/
+/package-lock.json

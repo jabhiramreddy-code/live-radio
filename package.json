@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "workspaces": [
-    "apps/listener"
+    "apps/listener",
+    "packages/station-contract"
   ],
   "engines": {
     "node": ">=24 <25"

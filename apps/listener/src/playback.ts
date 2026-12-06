@@ -2,7 +2,7 @@ import { createAudioPlayer, setAudioModeAsync } from "expo-audio";
 import type {
   Player,
   PlayerEvents,
-} from "../../../packages/station-contract/playback-types";
+} from "@radio/station-contract/playback-types";
 
 export const webVolume = false;
 

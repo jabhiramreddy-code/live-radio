@@ -12,14 +12,11 @@ import { StatusBar } from "expo-status-bar";
 import {
   createController,
   initialView,
-} from "../../../packages/station-contract/controller";
+} from "@radio/station-contract/controller";
 import { defaultName, endpoints, onStationLink } from "./endpoints";
 import { openPlayer, webVolume } from "./playback";
-import {
-  parseStatus,
-  statusPath,
-} from "../../../packages/station-contract/index";
-import { pairingEndpoint } from "../../../packages/station-contract/reconnect";
+import { parseStatus, statusPath } from "@radio/station-contract";
+import { pairingEndpoint } from "@radio/station-contract/reconnect";
 
 const labels = {
   ready: "Ready to listen",

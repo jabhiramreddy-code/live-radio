@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Linking } from "react-native";
-import { pairingEndpoint } from "../../../packages/station-contract/reconnect";
+import { pairingEndpoint } from "@radio/station-contract/reconnect";
 
 const key = "station-lan";
 const configuredPublicEndpoint = process.env.EXPO_PUBLIC_STATION_URL ?? "";
