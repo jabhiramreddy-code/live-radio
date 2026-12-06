@@ -201,6 +201,48 @@ async function hostRoute(request: IncomingMessage, response: ServerResponse) {
       }
       break;
     }
+    case "/queue/place": {
+      const id = request.headers["x-track-id"];
+      const anchor = request.headers["x-anchor-id"];
+      const position = request.headers["x-track-position"];
+      if (
+        typeof id !== "string" ||
+        typeof anchor !== "string" ||
+        (position !== "before" && position !== "after")
+      ) {
+        json(
+          response,
+          { error: "Choose two queued tracks and a drop position" },
+          400,
+        );
+        return;
+      }
+      if (!station.placeQueuedTrack(id, anchor, position)) {
+        json(response, { error: "A track has already left the queue" }, 409);
+        return;
+      }
+      break;
+    }
+    case "/queue/play": {
+      const id = request.headers["x-track-id"];
+      if (typeof id !== "string") {
+        json(response, { error: "Choose a queued track" }, 400);
+        return;
+      }
+      if (!station.onAir) {
+        json(
+          response,
+          { error: "Start broadcasting to play a queued track" },
+          409,
+        );
+        return;
+      }
+      if (!station.playQueuedTrack(id)) {
+        json(response, { error: "That track has already left the queue" }, 409);
+        return;
+      }
+      break;
+    }
     case "/mic/start":
       if (!station.onAir) {
         json(response, { error: "Start the broadcast first" }, 409);

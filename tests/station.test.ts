@@ -159,6 +159,8 @@ test(
       "/next",
       "/queue",
       "/queue/move",
+      "/queue/place",
+      "/queue/play",
       "/queue/shuffle",
       "/repeat",
       "/music/pause",
@@ -373,13 +375,14 @@ test(
     });
     assert.ok(paused.body);
     const pausedReader = paused.body.getReader();
-    const collectPaused = async (
+    const collectAudio = async (
+      audioReader = pausedReader,
       sendMic?: (packet: number) => Promise<Response>,
     ) => {
       const samples: Buffer[] = [];
       for (let i = 0; i < 16; i++) {
         if (sendMic) assert.equal((await sendMic(i + 1)).status, 200);
-        const { value } = await pausedReader.read();
+        const { value } = await audioReader.read();
         assert.ok(
           value?.length,
           "The same connection stays live during music controls",
@@ -388,12 +391,12 @@ test(
       }
       return decodeMp3(samples);
     };
-    const silence = await collectPaused();
+    const silence = await collectAudio();
     assert.ok(
       silence.length > 0 && silence.every((sample) => Math.abs(sample) < 80),
     );
     const voiceSession = await (await post("/mic/start")).json();
-    const speech = await collectPaused((packet) =>
+    const speech = await collectAudio(pausedReader, (packet) =>
       post(
         "/mic/pcm",
         {
@@ -405,12 +408,46 @@ test(
     );
     assert.ok(speech.some((sample) => Math.abs(sample) > 5500));
     await post("/mic/stop", { "X-Mic-Session": voiceSession.session });
-    await collectPaused(); // Clear speech already emitted by the encoder.
+    await collectAudio(); // Clear speech already emitted by the encoder.
     assert.equal((await post("/music/resume")).status, 200);
-    const resumed = await collectPaused();
+    const resumed = await collectAudio();
     assert.ok(resumed.some((sample) => Math.abs(sample) > 500));
     assert.equal((await state()).track, "Second.wav");
     await pausedReader.cancel();
+
+    const cue = Uint8Array.from(readFileSync(join(dir, "First.wav")));
+    assert.equal(
+      (await post("/queue", { "X-Track-Name": "Cue.wav" }, cue)).status,
+      200,
+    );
+    const [queuedCue] = (await state()).upNext;
+    await post("/music/pause");
+    assert.equal(
+      (await post("/queue/play", { "X-Track-Id": queuedCue.id })).status,
+      200,
+    );
+    assert.equal((await state()).musicPaused, false);
+    assert.equal((await state()).track, "Cue.wav");
+    assert.deepEqual((await state()).queue, ["Second.wav"]);
+    assert.equal(
+      (await post("/queue/play", { "X-Track-Id": queuedCue.id })).status,
+      409,
+    );
+    await until(async () => (await state()).track === "Second.wav");
+    await delay(300);
+    const afterCue = await fetch(listener + "/live.mp3", {
+      signal: controller.signal,
+    });
+    assert.ok(afterCue.body);
+    const afterCueReader = afterCue.body.getReader();
+    assert.ok(
+      (await collectAudio(afterCueReader)).some(
+        (sample) => Math.abs(sample) > 500,
+      ),
+      "The interrupted track should resume past its quiet intro",
+    );
+    await afterCueReader.cancel();
+
     await post("/next");
     await until(async () => (await state()).track === null);
     const speechOnly = await (await post("/mic/start")).json();
@@ -496,7 +533,33 @@ test(
         200,
       );
     }
-    const [first] = (await state()).upNext;
+    const [first, broken, second] = (await state()).upNext;
+    assert.equal(
+      (await post("/queue/play", { "X-Track-Id": first.id })).status,
+      409,
+    );
+    assert.equal(
+      (
+        await post("/queue/place", {
+          "X-Track-Id": second.id,
+          "X-Anchor-Id": first.id,
+          "X-Track-Position": "before",
+        })
+      ).status,
+      200,
+    );
+    assert.deepEqual((await state()).upNext, [second, first, broken]);
+    assert.equal(
+      (
+        await post("/queue/place", {
+          "X-Track-Id": second.id,
+          "X-Anchor-Id": broken.id,
+          "X-Track-Position": "after",
+        })
+      ).status,
+      200,
+    );
+    assert.deepEqual((await state()).upNext, [first, broken, second]);
     assert.equal(
       (await post("/repeat", { "X-Repeat-Mode": "track" })).status,
       200,

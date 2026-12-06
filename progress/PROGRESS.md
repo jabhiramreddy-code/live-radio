@@ -47,3 +47,7 @@ Added music pause and resume, track and queue repeat, recursive MP3 folder impor
 **Automated results.** All four station and playback tests passed. An existing MP3 connection delivered silence with music paused, speech with push-to-talk, and music again after resume. Repeat tests advanced through the queue and discarded an unreadable file. The Edge host smoke test verified folder import, search, shuffle, reorder, repeat controls, push-to-talk with music paused, and direct MP3 playback. The Expo listener export still requires the Expo dependencies.
 
 **Device and RF.** A real microphone, the selected audio output, and an FM receiver remain to be checked on the demo hardware.
+
+Added drag-and-drop queue ordering and **Play now**. Switching tracks puts the interrupted song first in the queue and retains its playback position. The Edge host smoke test exercised a real drag and selected a track while music was paused. The station test decoded audio after the interrupted track returned and verified playback resumed beyond its quiet intro. All four automated tests passed.
+
+The running station returned HTTP 404 for **Play now** after the console files had been updated. The console now explains that the station requires a restart in this case. The Edge smoke test reproduced the HTTP 404 and verified that **Play now** worked against the updated server.

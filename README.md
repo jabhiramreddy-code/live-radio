@@ -24,7 +24,8 @@ The npm registry was unavailable in the implementation environment. A clean conn
 
 - Use **Pause music** for voice-only announcements. The broadcast stays live while music is paused. **Resume music** continues the track from its paused position.
 - Choose **Repeat → Track** to replay the current song or **Repeat → Queue** to cycle the playlist. **Add MP3 folder** scans the selected folder and its subfolders, adds MP3s in path order, and sets repeat to **Queue** after the first successful upload. Individual audio files and drag-and-drop also work.
-- Find upcoming tracks by file or folder name with **Search queue**. Use the arrow buttons to move a track one spot in the full queue. **Shuffle** randomizes upcoming tracks.
+- Find upcoming tracks by file or folder name with **Search queue**. Drag a row by its grip to drop it above or below another track, or use the arrow buttons to move it one spot in the full queue. **Shuffle** randomizes upcoming tracks.
+- While on air, use the **▶** button on a queued track to play it right away, including when music is paused. The interrupted track goes to the front of the queue and resumes from its saved position when it plays again.
 - The station holds uploads for the current session. The queue can hold 1,000 tracks or 2 GiB of audio, with a 64 MiB limit per file. Keep local demo audio in the ignored `demo-audio/` directory.
 
 The following generates a recognizable test track and plays the actual program on the host after a broadcast starts.

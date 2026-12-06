@@ -16,11 +16,14 @@ const dropZone = get("drop-zone");
 const repeatSelect = get("repeat");
 const musicButton = get("music");
 const search = get("search");
+const tracksList = get("tracks");
 let stationState;
 let uploading = false;
 let repeatPending = false;
 let musicPending = false;
 let renderedQueue;
+let draggedRow;
+let dropRow;
 
 function report(message, error = true) {
   const status = get("message");
@@ -96,6 +99,17 @@ async function refresh() {
 const command = (path, headers, body) =>
   api(path, { method: "POST", headers, body });
 
+function queueCommand(path, headers) {
+  report("");
+  void command(path, headers).catch((error) => {
+    report(
+      error.status === 404
+        ? "Restart the station to use the updated queue controls. Reload this page after restarting."
+        : error.message,
+    );
+  });
+}
+
 function updateControls() {
   const state = stationState;
   get("start").disabled = !state || state.running;
@@ -115,14 +129,16 @@ function updateControls() {
 }
 
 function renderQueue() {
+  if (draggedRow) return;
   const tracks = stationState.upNext;
   const query = search.value.trim().toLocaleLowerCase();
-  const key = JSON.stringify([query, tracks]);
+  const key = JSON.stringify([query, stationState.running, tracks]);
   if (key === renderedQueue) return;
   renderedQueue = key;
-  const list = get("tracks");
   const focused = document.activeElement;
-  const focusedTrack = list.contains(focused) ? focused.closest("li") : null;
+  const focusedTrack = tracksList.contains(focused)
+    ? focused.closest("li")
+    : null;
   let replacement;
   let matchCount = 0;
   const fragment = document.createDocumentFragment();
@@ -138,7 +154,17 @@ function renderQueue() {
     const row = document.createElement("li");
     row.dataset.trackId = track.id;
     row.value = index + 1;
+    const layout = document.createElement("div");
+    layout.className = "track-row";
+    const handle = document.createElement("span");
+    handle.className = "drag-handle";
+    handle.dataset.dragHandle = "";
+    handle.draggable = tracks.length > 1;
+    handle.title = "Drag to reorder";
+    handle.setAttribute("aria-hidden", "true");
+    handle.textContent = "⠿";
     const title = document.createElement("div");
+    title.className = "track-title";
     const name = document.createElement("span");
     name.className = "track-name";
     name.textContent = track.name;
@@ -151,6 +177,17 @@ function renderQueue() {
     }
     const actions = document.createElement("div");
     actions.className = "row-actions";
+    const play = document.createElement("button");
+    play.type = "button";
+    play.className = "play-track";
+    play.dataset.queueAction = "play";
+    play.disabled = !stationState.running;
+    play.title = stationState.running
+      ? "Play now"
+      : "Start broadcasting to play this track";
+    play.textContent = "▶";
+    play.setAttribute("aria-label", "Play " + track.name + " now");
+    actions.append(play);
     for (const [direction, arrow, disabled] of [
       ["up", "↑", index === 0],
       ["down", "↓", index === tracks.length - 1],
@@ -158,7 +195,7 @@ function renderQueue() {
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = arrow;
-      button.dataset.direction = direction;
+      button.dataset.queueAction = direction;
       button.disabled = disabled;
       const label = "Move " + track.name + " " + direction;
       button.title = label;
@@ -170,13 +207,14 @@ function renderQueue() {
         [...actions.children].find(
           (button) =>
             !button.disabled &&
-            button.dataset.direction === focused.dataset.direction,
+            button.dataset.queueAction === focused.dataset.queueAction,
         ) ?? [...actions.children].find((button) => !button.disabled);
     }
-    row.append(title, actions);
+    layout.append(handle, title, actions);
+    row.append(layout);
     fragment.append(row);
   }
-  list.replaceChildren(fragment);
+  tracksList.replaceChildren(fragment);
   if (focusedTrack) (replacement ?? search).focus({ preventScroll: true });
   get("queue-count").textContent = query
     ? matchCount + " of " + tracks.length + " tracks"
@@ -191,15 +229,68 @@ function renderQueue() {
 search.addEventListener("input", () => {
   if (stationState) renderQueue();
 });
-get("tracks").addEventListener("click", (event) => {
-  const button = event.target.closest("button[data-direction]");
+tracksList.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-queue-action]");
   if (!button || !stationState) return;
-  report("");
-  void command("/queue/move", {
-    "X-Track-Id": button.closest("li").dataset.trackId,
-    "X-Track-Direction": button.dataset.direction,
-  }).catch((error) => report(error.message));
+  const action = button.dataset.queueAction;
+  const headers = { "X-Track-Id": button.closest("li").dataset.trackId };
+  if (action !== "play") headers["X-Track-Direction"] = action;
+  queueCommand(action === "play" ? "/queue/play" : "/queue/move", headers);
 });
+
+function clearDropRow() {
+  if (dropRow) delete dropRow.dataset.dropPosition;
+  dropRow = undefined;
+}
+
+function endQueueDrag() {
+  if (!draggedRow) return;
+  delete draggedRow.dataset.dragging;
+  draggedRow = undefined;
+  clearDropRow();
+  if (stationState) renderQueue();
+}
+
+tracksList.addEventListener("dragstart", (event) => {
+  const handle = event.target.closest("[data-drag-handle]");
+  if (!handle || !stationState) return;
+  draggedRow = handle.closest("li");
+  draggedRow.dataset.dragging = "true";
+  event.dataTransfer.effectAllowed = "move";
+  event.dataTransfer.setData("text/plain", draggedRow.dataset.trackId);
+});
+tracksList.addEventListener("dragover", (event) => {
+  if (!draggedRow) return;
+  const row = event.target.closest("li[data-track-id]");
+  if (!row || row === draggedRow) {
+    clearDropRow();
+    return;
+  }
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "move";
+  if (dropRow !== row) {
+    clearDropRow();
+    dropRow = row;
+  }
+  const rect = row.getBoundingClientRect();
+  row.dataset.dropPosition =
+    event.clientY < rect.top + rect.height / 2 ? "before" : "after";
+});
+tracksList.addEventListener("dragleave", (event) => {
+  if (!tracksList.contains(event.relatedTarget)) clearDropRow();
+});
+tracksList.addEventListener("drop", (event) => {
+  if (!draggedRow || !dropRow) return;
+  event.preventDefault();
+  const headers = {
+    "X-Track-Id": draggedRow.dataset.trackId,
+    "X-Anchor-Id": dropRow.dataset.trackId,
+    "X-Track-Position": dropRow.dataset.dropPosition,
+  };
+  endQueueDrag();
+  queueCommand("/queue/place", headers);
+});
+tracksList.addEventListener("dragend", endQueueDrag);
 repeatSelect.addEventListener("change", async () => {
   if (!stationState) return;
   const mode = repeatSelect.value;

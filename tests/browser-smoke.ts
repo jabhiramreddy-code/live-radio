@@ -47,7 +47,7 @@ try {
       "-i",
       song,
       "-t",
-      "2",
+      "8",
       "-f",
       "mp3",
       file,
@@ -106,6 +106,17 @@ try {
       },
       [originalOrder[1], originalOrder[0], ...originalOrder.slice(2)],
     );
+    await upcoming
+      .last()
+      .locator("[data-drag-handle]")
+      .dragTo(upcoming.first(), {
+        targetPosition: { x: 20, y: 5 },
+      });
+    await consolePage.waitForFunction(
+      () =>
+        document.querySelector("#tracks li .track-name")?.textContent ===
+        "02 Bed.MP3",
+    );
     const shuffled = consolePage.waitForResponse(
       (response) => new URL(response.url()).pathname === "/queue/shuffle",
     );
@@ -131,8 +142,45 @@ try {
     await consolePage.getByText("Mic muted", { exact: false }).waitFor();
     await consolePage.getByRole("button", { name: "Resume music" }).click();
     await consolePage.getByText("Now playing", { exact: true }).waitFor();
+    await consolePage.getByRole("button", { name: "Pause music" }).click();
+    await consolePage.getByText("Music paused", { exact: true }).waitFor();
+    const interrupted = await consolePage
+      .locator("#program-title")
+      .textContent();
+    const selected =
+      interrupted === "Browser fixture.wav"
+        ? "01 Groove.mp3"
+        : "Browser fixture.wav";
+    const play = consolePage.getByRole("button", {
+      name: "Play " + selected + " now",
+      exact: true,
+    });
+    await consolePage.route(
+      "**/queue/play",
+      (route) => route.fulfill({ status: 404 }),
+      { times: 1 },
+    );
+    await play.click();
+    await consolePage
+      .getByText("Restart the station to use the updated queue controls.", {
+        exact: false,
+      })
+      .waitFor();
+    assert.equal(
+      await consolePage.locator("#program-title").textContent(),
+      interrupted,
+    );
+    await play.click();
+    await consolePage
+      .getByRole("heading", { name: selected, exact: true })
+      .waitFor();
+    await consolePage.getByText("Now playing", { exact: true }).waitFor();
+    assert.equal(
+      await upcoming.first().locator(".track-name").textContent(),
+      interrupted,
+    );
     console.log(
-      "Host browser verified folder import, repeat, search, shuffle, reorder and push-to-talk with music paused",
+      "Host browser verified folder import, repeat, search, shuffle, drag and arrow reorder, push-to-talk and Play now",
     );
     if (process.argv.includes("--host-only")) {
       for (const options of [{}, devices["Pixel 7"]]) {

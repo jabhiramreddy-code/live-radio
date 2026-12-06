@@ -169,6 +169,29 @@ export class Program {
     return true;
   }
 
+  placeQueuedTrack(id: string, anchorId: string, position: "before" | "after") {
+    const from = this.queue.findIndex((track) => track.id === id);
+    const anchor = this.queue.findIndex((track) => track.id === anchorId);
+    if (from === -1 || anchor === -1) return false;
+    if (from === anchor) return true;
+    const [track] = this.queue.splice(from, 1);
+    const anchorIndex = from < anchor ? anchor - 1 : anchor;
+    this.queue.splice(anchorIndex + (position === "after" ? 1 : 0), 0, track);
+    return true;
+  }
+
+  playQueuedTrack(id: string) {
+    if (!this.onAir) return false;
+    const index = this.queue.findIndex((track) => track.id === id);
+    if (index === -1) return false;
+    const [track] = this.queue.splice(index, 1);
+    if (this.current) this.queue.unshift(this.current);
+    this.clearTrack(false);
+    this.musicPaused = false;
+    this.playTrack(track);
+    return true;
+  }
+
   shuffleQueue() {
     for (let index = this.queue.length - 1; index > 0; index--) {
       const target = randomInt(index + 1);
@@ -195,7 +218,10 @@ export class Program {
       this.clearTrack();
     }
     const track = this.queue.shift();
-    if (!track) return;
+    if (track) this.playTrack(track);
+  }
+
+  private playTrack(track: Track) {
     this.current = track;
     const decoder = spawn(
       this.ffmpeg,
