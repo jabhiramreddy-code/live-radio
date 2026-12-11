@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { randomInt } from "node:crypto";
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import type { StationStatus } from "../../packages/station-contract/index.ts";
@@ -7,6 +7,13 @@ export const sampleRate = 48000;
 const frames = 960;
 const blockBytes = frames * 4;
 const blockMs = (frames / sampleRate) * 1000;
+const musicBytesPerSecond = sampleRate * 4;
+const inputOptions = [
+  "-protocol_whitelist",
+  "file,pipe",
+  "-format_whitelist",
+  "mp3,wav,flac,ogg,mov,aac,matroska,webm,aiff",
+];
 export interface Track {
   id: string;
   name: string;
@@ -14,6 +21,7 @@ export interface Track {
   size: number;
   source?: string;
   playedBytes?: number;
+  durationSeconds?: number | null;
 }
 export type RepeatMode = "off" | "track" | "queue";
 type Sink = (chunk: Buffer) => void;
@@ -31,6 +39,7 @@ export class Program {
   private encoder?: ChildProcessWithoutNullStreams;
   private decoder?: ChildProcessWithoutNullStreams;
   private decoderFinished = false;
+  private playbackId = 0;
   private timer?: NodeJS.Timeout;
   private music: Buffer[] = [];
   private musicBytes = 0;
@@ -51,6 +60,16 @@ export class Program {
       name: this.name,
       live: this.ready,
       track: this.musicPaused ? null : (this.current?.name ?? null),
+    };
+  }
+
+  get playback() {
+    const track = this.current;
+    if (!track) return null;
+    return {
+      id: this.playbackId,
+      positionSeconds: (track.playedBytes ?? 0) / musicBytesPerSecond,
+      durationSeconds: track.durationSeconds ?? null,
     };
   }
 
@@ -192,6 +211,24 @@ export class Program {
     return true;
   }
 
+  seekTrack(id: number, seconds: number) {
+    const track = this.current;
+    if (!this.onAir || !track || id !== this.playbackId) return "stale";
+    const offset = Math.floor(seconds * sampleRate) * 4;
+    if (
+      !Number.isSafeInteger(offset) ||
+      seconds < 0 ||
+      (seconds > 0 && seconds >= (track.durationSeconds ?? 0))
+    ) {
+      return "out-of-range";
+    }
+    this.clearTrack(false);
+    track.playedBytes = offset;
+    this.current = track;
+    this.decodeTrack(track);
+    return "ok";
+  }
+
   shuffleQueue() {
     for (let index = this.queue.length - 1; index > 0; index--) {
       const target = randomInt(index + 1);
@@ -222,7 +259,35 @@ export class Program {
   }
 
   private playTrack(track: Track) {
+    this.playbackId++;
     this.current = track;
+    if (track.durationSeconds === undefined) {
+      track.durationSeconds = null;
+      execFile(
+        "ffprobe",
+        [
+          "-v",
+          "error",
+          ...inputOptions,
+          "-show_entries",
+          "format=duration",
+          "-of",
+          "default=noprint_wrappers=1:nokey=1",
+          "-i",
+          track.file,
+        ],
+        { windowsHide: true, timeout: 3000, maxBuffer: 8192 },
+        (error, stdout) => {
+          const duration = Number(stdout.trim());
+          if (!error && Number.isFinite(duration) && duration > 0)
+            track.durationSeconds = duration;
+        },
+      );
+    }
+    this.decodeTrack(track);
+  }
+
+  private decodeTrack(track: Track) {
     const decoder = spawn(
       this.ffmpeg,
       [
@@ -230,12 +295,9 @@ export class Program {
         "-hide_banner",
         "-loglevel",
         "error",
-        "-protocol_whitelist",
-        "file,pipe",
-        "-format_whitelist",
-        "mp3,wav,flac,ogg,mov,aac,matroska,webm,aiff",
+        ...inputOptions,
         ...(track.playedBytes
-          ? ["-ss", (track.playedBytes / (sampleRate * 4)).toFixed(6)]
+          ? ["-ss", (track.playedBytes / musicBytesPerSecond).toFixed(6)]
           : []),
         "-i",
         track.file,

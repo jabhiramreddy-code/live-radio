@@ -57,3 +57,43 @@ The running station returned HTTP 404 for **Play now** after the console files h
 Reproduced GitHub Actions job 146150974724 in a fresh Windows checkout. Git wrote CRLF line endings and Prettier expected LF. Added a repository line-ending rule, excluded the generated npm lockfile from formatting, and switched the workflow to `npm ci` with the lockfile.
 
 Local checks passed for formatting, lint, TypeScript, all four automated tests, Expo web export, and the full Edge browser smoke test at desktop and mobile viewport sizes. The listener now declares the shared station contract as a local workspace dependency so that Expo can resolve it. These checks used generated audio and a fake microphone.
+
+## Local browser listener demo
+
+Restored the Expo web export from a prior checkout with matching sources and lockfile. Started the station with a looping generated demo track. The listener page is available on port 8080 and the host console binds to loopback on port 8081.
+
+**Automated results.** The full Edge browser smoke test passed, including reconnect after stopping and restarting a broadcast. On the running demo, **Listen live** advanced the audio at both the localhost and Wi-Fi URLs. The Wi-Fi URL was checked from the host using mobile emulation. FFmpeg decoded four seconds of the live stream at a mean level of −32.3 dBFS.
+
+**Device and RF.** Speaker output and access from a separate Wi-Fi device remain unverified.
+
+## Public browser listener via ngrok
+
+Started an HTTPS tunnel to the listener on port 8080 using the ngrok configuration saved by the Microsoft Store app. The host console continues to bind to loopback on port 8081.
+
+**Automated results.** Edge clicked through the ngrok **Visit Site** page, loaded the **Listen live** control, and reached the station status endpoint through the tunnel. The station reported off air during the check. Public audio playback and access from a separate device remain unverified.
+
+## Browser playback controls
+
+Added a listener playback panel with pause and live rejoin, mute, a browser-dependent volume slider, and station song progress. Progress uses the station's mixed audio position and a duration from FFprobe when available. Older station and relay responses still support the player.
+
+**Automated results.** TypeScript, lint, all four automated tests, Expo web export, and the full Edge desktop and mobile-viewport smoke test passed. The smoke test used generated audio to verify the progress bar, volume adjustment, mute restoration, pause, and reconnection. The updated controls also passed a mobile-viewport check through the existing ngrok URL.
+
+Installed the browser export while the running station held seven queued tracks. A station restart will activate song timing on that instance. Physical device playback remains unverified.
+
+## Host console playback controls
+
+Restored the original listener page and its station contract. The host console groups the song timeline, pause and resume, restart, next song, and repeat beside the broadcast controls. The station applies authorized seeks to the selected playback, keeps the broadcast connected, and preserves music pause while cueing.
+
+**Automated results.** The Edge smoke test exercised the seek slider and restart button on a paused track. The station test decoded a quiet intro after restart and music after a forward seek on the same MP3 connection. It also verified that a stale seek is rejected after a song change. All four automated tests passed.
+
+The running host serves the new controls and keeps its active broadcast and queue. Seeking and song restart become available on that instance when the station process restarts.
+
+Restarted the local station while it was off air. Backed up and restored all eight queued uploads, then verified their hashes, order, and repeat setting. Edge loaded the updated host and confirmed it reached the seek endpoint. The station remained off air after the upgrade. The previous song position was unavailable from the old server.
+
+## Architecture reference
+
+Added a maintained [architecture diagram](../ARCHITECTURE.md) that maps the loopback host console, the station and mixer, LAN and internet listeners, and optional relay and audio output paths.
+
+**Automated results, 2026-12-11.** Checked the documented ports, routes, and audio paths against the implementation. Formatting, lint, TypeScript, all four automated tests, Expo web export, and the full Edge browser smoke test passed. The browser test waits for the console to show all uploaded tracks before checking search results.
+
+**Device and RF.** Native playback on physical Android and iOS devices, cellular playback through a public relay, routed audio on demo hardware, and FM reception remain pending.

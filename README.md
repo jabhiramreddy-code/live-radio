@@ -2,6 +2,8 @@
 
 A Windows laptop runs one station. The localhost console queues files and sends push-to-talk audio to the mixer. The Expo listener uses the same program on web, Android and iOS. Test and acceptance evidence lives in [progress/PROGRESS.md](progress/PROGRESS.md).
 
+See the [architecture diagram](ARCHITECTURE.md) for the host controls, audio pipeline, and local and internet listener paths.
+
 ## Windows setup
 
 Use Node 24 LTS, npm 11, PowerShell, FFmpeg 7.1 or later with libmp3lame, and a current Edge or Chrome. FFplay is needed only for routed output. The listener targets Expo SDK 55 and React Native 0.83.

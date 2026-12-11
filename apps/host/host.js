@@ -15,12 +15,16 @@ const folderInput = get("folder");
 const dropZone = get("drop-zone");
 const repeatSelect = get("repeat");
 const musicButton = get("music");
+const songPosition = get("song-position");
+const restartSong = get("restart-song");
 const search = get("search");
 const tracksList = get("tracks");
 let stationState;
 let uploading = false;
 let repeatPending = false;
 let musicPending = false;
+let seekPending = false;
+let scrubbedPlayback;
 let renderedQueue;
 let draggedRow;
 let dropRow;
@@ -126,6 +130,55 @@ function updateControls() {
   get("queue").disabled = !state || uploading;
   filesInput.disabled = uploading;
   get("choose-folder").disabled = !state || uploading;
+  renderTimeline();
+}
+
+function songTime(seconds) {
+  const time = Math.floor(seconds);
+  return `${Math.floor(time / 60)}:${String(time % 60).padStart(2, "0")}`;
+}
+
+function showPosition(seconds, duration) {
+  const elapsed = songTime(seconds);
+  get("song-elapsed").textContent = elapsed;
+  songPosition.setAttribute(
+    "aria-valuetext",
+    duration ? `${elapsed} of ${songTime(duration)}` : elapsed,
+  );
+}
+
+function renderTimeline() {
+  const playback = stationState?.playback;
+  const duration = playback?.durationSeconds;
+  get("timeline-upgrade").hidden = !stationState || "playback" in stationState;
+  restartSong.disabled = !playback || seekPending;
+  songPosition.disabled = !duration;
+  if (scrubbedPlayback !== undefined || seekPending) return;
+  const seconds = playback?.positionSeconds ?? 0;
+  const elapsed = duration ? Math.min(seconds, duration) : seconds;
+  songPosition.max = String(duration ?? 1);
+  songPosition.value = String(duration ? elapsed : 0);
+  get("song-duration").textContent = duration ? songTime(duration) : "–:––";
+  showPosition(elapsed, duration);
+}
+
+async function seekSong(id, seconds) {
+  if (seekPending) return;
+  seekPending = true;
+  renderTimeline();
+  report("");
+  try {
+    const { playback } = await command("/music/seek", {
+      "X-Playback-Id": String(id),
+      "X-Position-Seconds": String(seconds),
+    });
+    if (stationState?.playback?.id === id) stationState.playback = playback;
+  } catch (error) {
+    report(error.message);
+  } finally {
+    seekPending = false;
+    renderTimeline();
+  }
 }
 
 function renderQueue() {
@@ -322,6 +375,32 @@ musicButton.addEventListener("click", async () => {
     musicPending = false;
     updateControls();
   }
+});
+
+songPosition.addEventListener("input", () => {
+  scrubbedPlayback ??= stationState?.playback?.id;
+  showPosition(songPosition.valueAsNumber, Number(songPosition.max));
+});
+songPosition.addEventListener("change", () => {
+  const playback = stationState?.playback;
+  const id = scrubbedPlayback ?? playback?.id;
+  scrubbedPlayback = undefined;
+  if (!playback?.durationSeconds || playback.id !== id) {
+    renderTimeline();
+    return;
+  }
+  const lastPosition = Math.max(0, playback.durationSeconds - 0.05);
+  void seekSong(id, Math.min(songPosition.valueAsNumber, lastPosition));
+});
+for (const event of ["blur", "pointercancel"]) {
+  songPosition.addEventListener(event, () => {
+    scrubbedPlayback = undefined;
+    renderTimeline();
+  });
+}
+restartSong.addEventListener("click", () => {
+  const playback = stationState?.playback;
+  if (playback) void seekSong(playback.id, 0);
 });
 for (const button of document.querySelectorAll("[data-command]")) {
   button.addEventListener("click", () => {

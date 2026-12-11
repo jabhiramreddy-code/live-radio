@@ -139,6 +139,7 @@ async function hostRoute(request: IncomingMessage, response: ServerResponse) {
     json(response, {
       ...station.status(),
       track: station.current?.name ?? null,
+      playback: station.playback,
       running: station.onAir,
       mic: station.isSpeaking(),
       queue: station.queue.map((track) => track.name),
@@ -173,6 +174,34 @@ async function hostRoute(request: IncomingMessage, response: ServerResponse) {
     case "/music/resume":
       station.musicPaused = false;
       break;
+    case "/music/seek": {
+      const id = Number(request.headers["x-playback-id"]);
+      const position = request.headers["x-position-seconds"];
+      if (
+        !Number.isSafeInteger(id) ||
+        id < 1 ||
+        typeof position !== "string" ||
+        !position.trim()
+      ) {
+        json(response, { error: "Choose a song position" }, 400);
+        return;
+      }
+      const result = station.seekTrack(id, Number(position));
+      if (result === "stale") {
+        json(response, { error: "The current song has changed" }, 409);
+        return;
+      }
+      if (result === "out-of-range") {
+        json(
+          response,
+          { error: "Choose a position within the current song" },
+          400,
+        );
+        return;
+      }
+      json(response, { playback: station.playback });
+      return;
+    }
     case "/repeat": {
       const mode = request.headers["x-repeat-mode"];
       if (mode !== "off" && mode !== "track" && mode !== "queue") {

@@ -165,6 +165,7 @@ test(
       "/repeat",
       "/music/pause",
       "/music/resume",
+      "/music/seek",
       "/mic/start",
       "/mic/stop",
       "/mic/pcm",
@@ -413,6 +414,32 @@ test(
     const resumed = await collectAudio();
     assert.ok(resumed.some((sample) => Math.abs(sample) > 500));
     assert.equal((await state()).track, "Second.wav");
+    const { playback } = await state();
+    assert.equal(playback.durationSeconds, 12);
+    const seek = (position: string) =>
+      post("/music/seek", {
+        "X-Playback-Id": String(playback.id),
+        "X-Position-Seconds": position,
+      });
+    assert.equal((await seek("12")).status, 400);
+    assert.equal((await seek("0")).status, 200);
+    await collectAudio(); // Clear audio already encoded before the restart.
+    const intro = await collectAudio();
+    assert.ok(
+      intro.every((sample) => Math.abs(sample) < 300),
+      "Restart returns to the quiet intro",
+    );
+    await post("/music/pause");
+    assert.equal((await seek("3")).status, 200);
+    const pausedAtCue = await state();
+    assert.equal(pausedAtCue.playback.positionSeconds, 3);
+    assert.equal(pausedAtCue.musicPaused, true);
+    await post("/music/resume");
+    await collectAudio();
+    assert.ok(
+      (await collectAudio()).some((sample) => Math.abs(sample) > 500),
+      "Seeking skips the quiet intro on the same listener connection",
+    );
     await pausedReader.cancel();
 
     const cue = Uint8Array.from(readFileSync(join(dir, "First.wav")));
@@ -429,6 +456,7 @@ test(
     assert.equal((await state()).musicPaused, false);
     assert.equal((await state()).track, "Cue.wav");
     assert.deepEqual((await state()).queue, ["Second.wav"]);
+    assert.equal((await seek("0")).status, 409);
     assert.equal(
       (await post("/queue/play", { "X-Track-Id": queuedCue.id })).status,
       409,

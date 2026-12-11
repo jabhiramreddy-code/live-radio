@@ -20,17 +20,55 @@
           <p id="state" role="status">Connecting to station</p>
           <p class="program-label" id="program-label">Now playing</p>
           <h2 id="program-title">No track playing</h2>
-          <div class="actions">
+          <div class="song-timeline">
+            <label class="sr-only" for="song-position">Song position</label>
+            <input
+              id="song-position"
+              type="range"
+              min="0"
+              max="1"
+              step="any"
+              value="0"
+              disabled
+            />
+            <div class="song-times" aria-hidden="true">
+              <span id="song-elapsed">0:00</span>
+              <span id="song-duration">–:––</span>
+            </div>
+            <p class="hint" id="timeline-upgrade" hidden>
+              Song seeking becomes available after the station restarts.
+            </p>
+          </div>
+          <div
+            class="actions transport"
+            role="group"
+            aria-label="Song controls"
+          >
+            <button id="music" type="button" disabled>Pause music</button>
+            <button id="restart-song" type="button" disabled>
+              Restart song
+            </button>
+            <button id="next" data-command="/next" disabled>Next song</button>
+            <label class="repeat-control" for="repeat">
+              <span>Repeat</span>
+              <select id="repeat" disabled>
+                <option value="off">Off</option>
+                <option value="track">Track</option>
+                <option value="queue">Queue</option>
+              </select>
+            </label>
+          </div>
+          <div
+            class="actions broadcast-actions"
+            role="group"
+            aria-label="Broadcast controls"
+          >
             <button class="primary" id="start" data-command="/start" disabled>
               Start broadcast
             </button>
             <button id="stop" data-command="/stop" disabled>
               Stop broadcast
             </button>
-          </div>
-          <div class="actions transport">
-            <button id="music" type="button" disabled>Pause music</button>
-            <button id="next" data-command="/next">Next song</button>
           </div>
         </div>
         <div class="dial" aria-hidden="true"><span></span></div>
@@ -62,14 +100,6 @@
                 type="search"
                 placeholder="Track name or folder"
               />
-            </label>
-            <label class="field" for="repeat">
-              <span>Repeat</span>
-              <select id="repeat" disabled>
-                <option value="off">Off</option>
-                <option value="track">Track</option>
-                <option value="queue">Queue</option>
-              </select>
             </label>
             <button id="shuffle" data-command="/queue/shuffle" disabled>
               Shuffle

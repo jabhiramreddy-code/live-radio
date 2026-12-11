@@ -75,6 +75,7 @@ try {
     await consolePage
       .getByText("Added 2 of 2 tracks.", { exact: true })
       .waitFor();
+    await consolePage.getByText("3 tracks", { exact: true }).waitFor();
     const repeat = consolePage.getByLabel("Repeat");
     await consolePage.waitForFunction(
       () =>
@@ -128,6 +129,38 @@ try {
     await consolePage.getByText("On air", { exact: false }).waitFor();
     await consolePage.getByRole("button", { name: "Pause music" }).click();
     await consolePage.getByText("Music paused", { exact: true }).waitFor();
+    const timeline = consolePage.getByRole("slider", { name: "Song position" });
+    await consolePage.waitForFunction(
+      () =>
+        !document.querySelector<HTMLInputElement>("#song-position")?.disabled,
+    );
+    const seekResponse = () =>
+      consolePage.waitForResponse(
+        (response) => new URL(response.url()).pathname === "/music/seek",
+      );
+    const sliderBounds = await timeline.boundingBox();
+    assert.ok(sliderBounds);
+    const seek = seekResponse();
+    await timeline.click({
+      position: { x: sliderBounds.width / 2, y: sliderBounds.height / 2 },
+    });
+    const seekResult = await seek;
+    assert.ok(seekResult.ok());
+    const { playback: cuePosition } = await seekResult.json();
+    assert.ok(
+      Math.abs(
+        cuePosition.positionSeconds / cuePosition.durationSeconds - 0.5,
+      ) < 0.1,
+    );
+    const restart = seekResponse();
+    await consolePage.getByRole("button", { name: "Restart song" }).click();
+    const restartResult = await restart;
+    assert.ok(restartResult.ok());
+    assert.equal((await restartResult.json()).playback.positionSeconds, 0);
+    await consolePage.waitForFunction(
+      () => document.querySelector("#song-elapsed")?.textContent === "0:00",
+    );
+    console.log("Host browser verified seeking and restarting a paused song");
     await consolePage
       .getByRole("button", { name: "Enable microphone" })
       .click();

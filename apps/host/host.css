@@ -131,14 +131,44 @@ h1 {
 }
 #program-title {
   overflow-wrap: anywhere;
-  margin: 0.35rem 0 1.4rem;
+  margin: 0.35rem 0 1rem;
   font:
     700 clamp(2rem, 5vw, 4rem) / 1.02 Georgia,
     serif;
   letter-spacing: -0.045em;
 }
+.song-timeline {
+  width: min(100%, 39rem);
+}
+#song-position {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+#song-position:enabled {
+  cursor: pointer;
+}
+.song-times {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
 .transport {
-  margin-top: 0.7rem;
+  margin-top: 1rem;
+}
+.repeat-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.broadcast-actions {
+  margin-top: 1.25rem;
 }
 .dial {
   width: clamp(8rem, 22vw, 15rem);
@@ -207,7 +237,7 @@ h1 {
 }
 .queue-tools {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: 0.65rem;
   margin: 1rem 0;
